@@ -12,8 +12,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import school.sptech.cursos.config.GerenciadorTokenJwt;
+import school.sptech.cursos.dto.area.AreaCursoResponse;
+import school.sptech.cursos.dto.curso.CursoResponse;
 import school.sptech.cursos.dto.historicoEnderecoUsuario.HistoricoEnderecoUsuarioRequest;
+import school.sptech.cursos.dto.professor.ProfessorResponse;
 import school.sptech.cursos.dto.usuario.UsuarioAtualizarRequest;
+import school.sptech.cursos.dto.usuario.UsuarioCompradorCursoResponse;
 import school.sptech.cursos.dto.usuario.UsuarioRequest;
 import school.sptech.cursos.dto.usuario.UsuarioResponse;
 import school.sptech.cursos.dto.usuario.UsuarioToken;
@@ -21,6 +25,7 @@ import school.sptech.cursos.entity.HistoricoEnderecoUsuario;
 import school.sptech.cursos.entity.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import school.sptech.cursos.projection.usuario.UsuarioCompradorCursoProjection;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 import school.sptech.cursos.repository.IUsuarioRepository;
 
@@ -248,4 +253,46 @@ public class UsuarioService {
     public List<UsuarioTurmarCompradasProjection> turmasCompradasPorUsuario(Long id) {
         return repository.buscarTurmasCompradasPorUsuario(id);
     }
+
+    public List<UsuarioCompradorCursoResponse> usuariosQueCompraramCurso() {
+        return repository.buscarUsuariosQueCompraramCurso()
+                .stream()
+                .map(this::toCompradorCursoResponse)
+                .toList();
+    }
+
+    private UsuarioCompradorCursoResponse toCompradorCursoResponse(UsuarioCompradorCursoProjection projection) {
+        CursoResponse curso = new CursoResponse();
+        curso.setId(projection.getCursoId());
+        curso.setNome(projection.getCursoNome());
+        curso.setDescricao(projection.getCursoDescricao());
+        curso.setImagem(projection.getCursoImagem());
+
+        if (projection.getAreaId() != null) {
+            AreaCursoResponse area = new AreaCursoResponse();
+            area.setId(projection.getAreaId());
+            area.setNome(projection.getAreaNome());
+            curso.setArea(area);
+        }
+
+        if (projection.getProfessorId() != null) {
+            ProfessorResponse professor = new ProfessorResponse();
+            professor.setId(projection.getProfessorId());
+            professor.setNome(projection.getProfessorNome());
+            professor.setFoto(projection.getProfessorFoto());
+            professor.setDescricao(projection.getProfessorDescricao());
+            professor.setEmail(projection.getProfessorEmail());
+            professor.setRedesocial(projection.getProfessorRedesocial());
+            curso.setProfessor(professor);
+        }
+
+        UsuarioCompradorCursoResponse response = new UsuarioCompradorCursoResponse();
+        response.setNome(projection.getNomeUsuario());
+        response.setEmail(projection.getEmailUsuario());
+        response.setDataCompra(projection.getDataCompra());
+        response.setCurso(curso);
+
+        return response;
+    }
+
 }
