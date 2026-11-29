@@ -22,6 +22,9 @@ public class CursoResponse {
     private AreaCursoResponse area;
     private ProfessorResponse professor;
 
+    public CursoResponse() {
+    }
+
     public CursoResponse(Curso curso) {
         this.id = curso.getId();
         this.nome = curso.getNome();

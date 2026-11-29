@@ -298,4 +298,26 @@ public class UsuarioController {
                 service.turmasCompradasPorUsuario(id)
         );
     }
+
+    @Operation(
+            summary = "Lista usuários que compraram um curso",
+            description = "Retorna nome, e-mail, data de compra e os dados do curso para cada pagamento aprovado",
+            security = {@SecurityRequirement(name = "bearerAuth")}
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Lista retornada com sucesso"),
+            @ApiResponse(responseCode = "204", description = "Sem cursos com pagamento aprovado")
+    })
+    @GetMapping("/usuarios-que-compraram-curso")
+    public ResponseEntity<List<UsuarioCompradorCursoResponse>> buscarUsuariosQueCompraramCurso(
+    ) {
+        List<UsuarioCompradorCursoResponse> compradores =
+                service.usuariosQueCompraramCurso();
+
+        if (compradores.isEmpty()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        return ResponseEntity.ok(compradores);
+    }
 }

@@ -4,6 +4,9 @@ import school.sptech.cursos.entity.AreaCurso;
 
 public class AreaCursoResponse {
 
+    public AreaCursoResponse() {
+    }
+
     public AreaCursoResponse(AreaCurso areaCurso) {
         this.id = areaCurso.getId();
         this.nome = areaCurso.getNome();
