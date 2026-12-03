@@ -381,4 +381,12 @@ public class UsuarioController {
     ) {
         return ResponseEntity.ok(service.listarFuncionarios(pageable));
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @GetMapping("/clientes")
+    public ResponseEntity<Page<UsuarioResponse>> listarClientes(
+            @ParameterObject Pageable pageable
+    ) {
+        return ResponseEntity.ok(service.listarClientes(pageable));
+    }
 }

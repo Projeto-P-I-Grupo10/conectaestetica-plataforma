@@ -344,4 +344,9 @@ public class UsuarioService {
                 .map(this::toResponse);
     }
 
+    public Page<UsuarioResponse> listarClientes(Pageable pageable) {
+        return repository
+                .findByTipoUsuario(UsuarioEnum.CLIENTE, pageable)
+                .map(this::toResponse);
+    }
 }
