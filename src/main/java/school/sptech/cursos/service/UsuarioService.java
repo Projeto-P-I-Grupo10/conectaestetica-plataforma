@@ -232,10 +232,44 @@ public class UsuarioService {
     }
 
     public void deletarPorID(Long id) {
-        if (!repository.existsById(id)) {
-            throw new EntityNotFoundException("Usuário não encontrado");
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Usuário não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() == UsuarioEnum.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A conta master não pode ser excluída"
+            );
         }
 
+        repository.deleteById(id);
+    }
+
+    private Usuario buscarFuncionario(Long id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Funcionário não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() != UsuarioEnum.FUNCIONARIO) {
+            throw new EntityNotFoundException("Funcionário não encontrado");
+        }
+
+        return usuario;
+    }
+
+    public UsuarioResponse atualizarFuncionario(
+            Long id,
+            UsuarioAtualizarRequest request
+    ) {
+        buscarFuncionario(id);
+        return atualizar(id, request);
+    }
+
+    public void deletarFuncionario(Long id) {
+        buscarFuncionario(id);
         repository.deleteById(id);
     }
 

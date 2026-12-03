@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import org.springframework.security.core.Authentication;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -15,12 +14,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.usuario.*;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 import school.sptech.cursos.service.RecuperacaoSenhaService;
 import school.sptech.cursos.service.UsuarioService;
-import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.time.Duration;
 import java.util.List;
@@ -38,7 +38,10 @@ public class UsuarioController {
     private final UsuarioService service;
     private final RecuperacaoSenhaService recuperacaoSenhaService;
 
-    public UsuarioController(UsuarioService service, RecuperacaoSenhaService recuperacaoSenhaService) {
+    public UsuarioController(
+            UsuarioService service,
+            RecuperacaoSenhaService recuperacaoSenhaService
+    ) {
         this.service = service;
         this.recuperacaoSenhaService = recuperacaoSenhaService;
     }
@@ -51,8 +54,11 @@ public class UsuarioController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista retornada com sucesso")
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
-    public ResponseEntity<Page<UsuarioResponse>> listar(@ParameterObject Pageable pageable) {
+    public ResponseEntity<Page<UsuarioResponse>> listar(
+            @ParameterObject Pageable pageable
+    ) {
         return ResponseEntity.ok(service.listar(pageable));
     }
 
@@ -68,7 +74,7 @@ public class UsuarioController {
     public ResponseEntity<UsuarioResponse> criar(
             @RequestBody @Valid UsuarioRequest request
     ) {
-        return ResponseEntity.status(201).body(service.salvar(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.salvar(request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -79,6 +85,26 @@ public class UsuarioController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(service.salvarFuncionario(request));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/funcionarios/{id}")
+    public ResponseEntity<UsuarioResponse> atualizarFuncionario(
+            @PathVariable Long id,
+            @RequestBody @Valid UsuarioAtualizarRequest request
+    ) {
+        return ResponseEntity.ok(
+                service.atualizarFuncionario(id, request)
+        );
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/funcionarios/{id}")
+    public ResponseEntity<Void> deletarFuncionario(
+            @PathVariable Long id
+    ) {
+        service.deletarFuncionario(id);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(
@@ -110,7 +136,6 @@ public class UsuarioController {
             @RequestBody UsuarioLoginRequest request,
             HttpServletResponse response
     ) {
-
         UsuarioToken autenticado =
                 service.autenticar(request.getEmail(), request.getSenha());
 
@@ -125,13 +150,9 @@ public class UsuarioController {
                 .maxAge(Duration.ofSeconds(jwtValidity))
                 .build();
 
-        response.addHeader(
-                HttpHeaders.SET_COOKIE,
-                cookie.toString()
-        );
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
         UsuarioToken sessao = new UsuarioToken();
-
         sessao.setId(autenticado.getId());
         sessao.setNome(autenticado.getNome());
         sessao.setEmail(autenticado.getEmail());
@@ -152,14 +173,8 @@ public class UsuarioController {
             )
     })
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(
-            HttpServletResponse response
-    ) {
-
-        ResponseCookie cookie = ResponseCookie.from(
-                        COOKIE_NOME,
-                        ""
-                )
+    public ResponseEntity<Void> logout(HttpServletResponse response) {
+        ResponseCookie cookie = ResponseCookie.from(COOKIE_NOME, "")
                 .httpOnly(true)
                 .secure(false)
                 .sameSite("Strict")
@@ -167,10 +182,7 @@ public class UsuarioController {
                 .maxAge(0)
                 .build();
 
-        response.addHeader(
-                HttpHeaders.SET_COOKIE,
-                cookie.toString()
-        );
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
         return ResponseEntity.noContent().build();
     }
@@ -190,14 +202,13 @@ public class UsuarioController {
                     description = "Usuário não encontrado"
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioResponse> atualizar(
             @PathVariable Long id,
             @RequestBody @Valid UsuarioAtualizarRequest request
     ) {
-        return ResponseEntity.ok(
-                service.atualizar(id, request)
-        );
+        return ResponseEntity.ok(service.atualizar(id, request));
     }
 
     @Operation(
@@ -215,10 +226,9 @@ public class UsuarioController {
                     description = "Usuário não encontrado"
             )
     })
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(
-            @PathVariable Long id
-    ) {
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
         service.deletarPorID(id);
         return ResponseEntity.noContent().build();
     }
@@ -228,26 +238,17 @@ public class UsuarioController {
             @PathVariable Long id,
             @RequestBody ResetSenhaRequest request
     ) {
-
-        if (!service.verificarSenhaUsuario(
-                id,
-                request.getSenhaAtual()
-        )) {
+        if (!service.verificarSenhaUsuario(id, request.getSenhaAtual())) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
-                    .body(
-                            new ResetSenhaResponse(
-                                    "Senha atual incorreta",
-                                    HttpStatus.UNAUTHORIZED
-                            )
-                    );
+                    .body(new ResetSenhaResponse(
+                            "Senha atual incorreta",
+                            HttpStatus.UNAUTHORIZED
+                    ));
         }
 
         return ResponseEntity.ok(
-                new ResetSenhaResponse(
-                        "Senha válida",
-                        HttpStatus.OK
-                )
+                new ResetSenhaResponse("Senha válida", HttpStatus.OK)
         );
     }
 
@@ -272,27 +273,20 @@ public class UsuarioController {
             @RequestBody ResetSenhaNovaRequest request,
             Authentication authentication
     ) {
-
         String emailUsuarioLogado = authentication.getName();
-
         UsuarioResponse usuarioLogado =
                 service.buscarPorEmail(emailUsuarioLogado);
 
         if (!usuarioLogado.getId().equals(id)) {
             return ResponseEntity
                     .status(HttpStatus.FORBIDDEN)
-                    .body(
-                            new ResetSenhaResponse(
-                                    "Você não tem permissão para alterar esta senha",
-                                    HttpStatus.FORBIDDEN
-                            )
-                    );
+                    .body(new ResetSenhaResponse(
+                            "Você não tem permissão para alterar esta senha",
+                            HttpStatus.FORBIDDEN
+                    ));
         }
 
-        service.atualizarSenhaUsuario(
-                id,
-                request.getNovaSenha()
-        );
+        service.atualizarSenhaUsuario(id, request.getNovaSenha());
 
         return ResponseEntity.ok(
                 new ResetSenhaResponse(
@@ -304,7 +298,8 @@ public class UsuarioController {
 
     @Operation(
             summary = "Esqueci minha senha",
-            description = "Envia por e-mail um link para redefinir a senha. Sempre responde 200, exista ou não o e-mail."
+            description = "Envia por e-mail um link para redefinir a senha. "
+                    + "Sempre responde 200, exista ou não o e-mail."
     )
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Solicitação processada")
@@ -315,12 +310,11 @@ public class UsuarioController {
     ) {
         recuperacaoSenhaService.solicitarRecuperacao(request.getEmail());
 
-        return ResponseEntity.ok(
-                new ResetSenhaResponse(
-                        "Se o e-mail estiver cadastrado, você receberá as instruções para redefinir a senha",
-                        HttpStatus.OK
-                )
-        );
+        return ResponseEntity.ok(new ResetSenhaResponse(
+                "Se o e-mail estiver cadastrado, você receberá as instruções "
+                        + "para redefinir a senha",
+                HttpStatus.OK
+        ));
     }
 
     @Operation(
@@ -335,18 +329,22 @@ public class UsuarioController {
     public ResponseEntity<ResetSenhaResponse> redefinirSenha(
             @RequestBody @Valid RedefinirSenhaTokenRequest request
     ) {
-        recuperacaoSenhaService.redefinirSenha(request.getToken(), request.getNovaSenha());
+        recuperacaoSenhaService.redefinirSenha(
+                request.getToken(),
+                request.getNovaSenha()
+        );
 
         return ResponseEntity.ok(
-                new ResetSenhaResponse("Senha redefinida com sucesso", HttpStatus.OK)
+                new ResetSenhaResponse(
+                        "Senha redefinida com sucesso",
+                        HttpStatus.OK
+                )
         );
     }
 
     @GetMapping("/{id}/turmas-compradas-por-usuario")
     public ResponseEntity<List<UsuarioTurmarCompradasProjection>>
-    turmasCompradasPorUsuario(
-            @PathVariable Long id
-    ) {
+    turmasCompradasPorUsuario(@PathVariable Long id) {
         return ResponseEntity.ok(
                 service.turmasCompradasPorUsuario(id)
         );
@@ -354,7 +352,8 @@ public class UsuarioController {
 
     @Operation(
             summary = "Lista usuários que compraram um curso",
-            description = "Retorna nome, e-mail, data de compra e os dados do curso para cada pagamento aprovado",
+            description = "Retorna nome, e-mail, data de compra e os dados do curso "
+                    + "para cada pagamento aprovado",
             security = {@SecurityRequirement(name = "bearerAuth")}
     )
     @ApiResponses(value = {
@@ -362,8 +361,8 @@ public class UsuarioController {
             @ApiResponse(responseCode = "204", description = "Sem cursos com pagamento aprovado")
     })
     @GetMapping("/usuarios-que-compraram-curso")
-    public ResponseEntity<List<UsuarioCompradorCursoResponse>> buscarUsuariosQueCompraramCurso(
-    ) {
+    public ResponseEntity<List<UsuarioCompradorCursoResponse>>
+    buscarUsuariosQueCompraramCurso() {
         List<UsuarioCompradorCursoResponse> compradores =
                 service.usuariosQueCompraramCurso();
 
