@@ -70,6 +70,14 @@ public class UsuarioService {
     }
 
     public UsuarioResponse salvar(UsuarioRequest request) {
+        return salvar(request, UsuarioEnum.CLIENTE);
+    }
+
+    public UsuarioResponse salvarFuncionario(UsuarioRequest request) {
+        return salvar(request, UsuarioEnum.FUNCIONARIO);
+    }
+
+    private UsuarioResponse salvar(UsuarioRequest request, UsuarioEnum tipoUsuario) {
         Usuario usuario = new Usuario();
 
         if (repository.existsByEmail(request.getEmail())) {
@@ -91,7 +99,7 @@ public class UsuarioService {
         usuario.setEmail(request.getEmail());
         usuario.setSenha(senhaCriptografada);
         usuario.setTelefone(request.getTelefone());
-        usuario.setTipoUsuario(UsuarioEnum.CLIENTE);
+        usuario.setTipoUsuario(tipoUsuario);
 
         List<HistoricoEnderecoUsuario> lista = new ArrayList<>();
 

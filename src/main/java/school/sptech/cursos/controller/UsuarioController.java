@@ -15,12 +15,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.usuario.*;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 import school.sptech.cursos.service.RecuperacaoSenhaService;
 import school.sptech.cursos.service.UsuarioService;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.time.Duration;
 import java.util.List;
@@ -69,6 +69,16 @@ public class UsuarioController {
             @RequestBody @Valid UsuarioRequest request
     ) {
         return ResponseEntity.status(201).body(service.salvar(request));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/funcionarios")
+    public ResponseEntity<UsuarioResponse> criarFuncionario(
+            @RequestBody @Valid UsuarioRequest request
+    ) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(service.salvarFuncionario(request));
     }
 
     @Operation(
