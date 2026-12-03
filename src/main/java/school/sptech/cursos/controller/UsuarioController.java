@@ -390,6 +390,7 @@ public class UsuarioController {
             @ApiResponse(responseCode = "200", description = "Lista retornada com sucesso"),
             @ApiResponse(responseCode = "204", description = "Sem cursos com pagamento aprovado")
     })
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     @GetMapping("/usuarios-que-compraram-curso")
     public ResponseEntity<List<UsuarioCompradorCursoResponse>>
     buscarUsuariosQueCompraramCurso() {
