@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import school.sptech.cursos.entity.Usuario;
 import school.sptech.cursos.projection.TurmaDetalhesProjection;
+import school.sptech.cursos.projection.usuario.UsuarioCompradorCursoProjection;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 
 import java.util.List;
@@ -30,5 +31,33 @@ public interface IUsuarioRepository extends JpaRepository<Usuario, Long> {
         WHERE u.id = :id AND p.status = "approved";
     """, nativeQuery = true)
     List<UsuarioTurmarCompradasProjection> buscarTurmasCompradasPorUsuario(@Param("id") Long id);
+
+    @Query(value = """
+            SELECT
+                u.nome             AS nomeUsuario,
+                u.email            AS emailUsuario,
+                p.data_pagamento   AS dataCompra,
+                c.id               AS cursoId,
+                c.nome             AS cursoNome,
+                c.descricao        AS cursoDescricao,
+                c.imagem           AS cursoImagem,
+                a.id               AS areaId,
+                a.nome             AS areaNome,
+                pr.id              AS professorId,
+                pr.nome            AS professorNome,
+                pr.foto            AS professorFoto,
+                pr.descricao       AS professorDescricao,
+                pr.email           AS professorEmail,
+                pr.redesocial      AS professorRedesocial
+            FROM pagamento p
+            JOIN usuario u        ON p.id_usuario = u.id
+            JOIN turma t          ON p.id_turma = t.id
+            JOIN curso c          ON t.curso_id = c.id
+            LEFT JOIN area_curso a ON c.area_id = a.id
+            LEFT JOIN professor pr ON c.professor_id = pr.id
+            WHERE p.status = 'approved'
+            ORDER BY p.data_pagamento DESC
+            """, nativeQuery = true)
+    List<UsuarioCompradorCursoProjection> buscarUsuariosQueCompraramCurso();
 }
 
