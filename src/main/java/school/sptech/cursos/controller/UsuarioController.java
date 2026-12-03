@@ -156,6 +156,7 @@ public class UsuarioController {
         sessao.setId(autenticado.getId());
         sessao.setNome(autenticado.getNome());
         sessao.setEmail(autenticado.getEmail());
+        sessao.setTipoUsuario(autenticado.getTipoUsuario());
         sessao.setToken(autenticado.getToken());
 
         return ResponseEntity.ok(sessao);
