@@ -304,4 +304,10 @@ public class UsuarioService {
         return response;
     }
 
+    public Page<UsuarioResponse> listarFuncionarios(Pageable pageable) {
+        return repository
+                .findByTipoUsuario(UsuarioEnum.FUNCIONARIO, pageable)
+                .map(this::toResponse);
+    }
+
 }
