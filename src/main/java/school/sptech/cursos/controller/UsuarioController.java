@@ -389,4 +389,20 @@ public class UsuarioController {
     ) {
         return ResponseEntity.ok(service.listarClientes(pageable));
     }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @PutMapping("/clientes/{id}")
+    public ResponseEntity<UsuarioResponse> atualizarCliente(
+            @PathVariable Long id,
+            @RequestBody @Valid UsuarioAtualizarRequest request
+    ) {
+        return ResponseEntity.ok(service.atualizarCliente(id, request));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
+    @DeleteMapping("/clientes/{id}")
+    public ResponseEntity<Void> deletarCliente(@PathVariable Long id) {
+        service.deletarCliente(id);
+        return ResponseEntity.noContent().build();
+    }
 }

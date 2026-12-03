@@ -247,6 +247,32 @@ public class UsuarioService {
         repository.deleteById(id);
     }
 
+    private Usuario buscarCliente(Long id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Cliente não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() != UsuarioEnum.CLIENTE) {
+            throw new EntityNotFoundException("Cliente não encontrado");
+        }
+
+        return usuario;
+    }
+
+    public UsuarioResponse atualizarCliente(
+            Long id,
+            UsuarioAtualizarRequest request
+    ) {
+        buscarCliente(id);
+        return atualizar(id, request);
+    }
+
+    public void deletarCliente(Long id) {
+        buscarCliente(id);
+        repository.deleteById(id);
+    }
+
     private Usuario buscarFuncionario(Long id) {
         Usuario usuario = repository.findById(id)
                 .orElseThrow(() ->
