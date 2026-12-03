@@ -74,7 +74,9 @@ public class UsuarioController {
     public ResponseEntity<UsuarioResponse> criar(
             @RequestBody @Valid UsuarioRequest request
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.salvar(request));
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(service.salvar(request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -118,8 +120,13 @@ public class UsuarioController {
     })
     @GetMapping("/{id}")
     public ResponseEntity<UsuarioResponse> buscarPorId(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
+        if (!ehAdminOuDono(id, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         return ResponseEntity.ok(service.buscarId(id));
     }
 
@@ -190,7 +197,8 @@ public class UsuarioController {
 
     @Operation(
             summary = "Atualiza usuário",
-            description = "Atualiza os dados de um usuário existente",
+            description = "Permite que a ADMIN atualize qualquer usuário "
+                    + "e que cada usuário atualize os próprios dados",
             security = {@SecurityRequirement(name = "bearerAuth")}
     )
     @ApiResponses(value = {
@@ -199,16 +207,24 @@ public class UsuarioController {
                     description = "Usuário atualizado com sucesso"
             ),
             @ApiResponse(
+                    responseCode = "403",
+                    description = "Sem permissão para atualizar este usuário"
+            ),
+            @ApiResponse(
                     responseCode = "404",
                     description = "Usuário não encontrado"
             )
     })
-    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<UsuarioResponse> atualizar(
             @PathVariable Long id,
-            @RequestBody @Valid UsuarioAtualizarRequest request
+            @RequestBody @Valid UsuarioAtualizarRequest request,
+            Authentication authentication
     ) {
+        if (!ehAdminOuDono(id, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         return ResponseEntity.ok(service.atualizar(id, request));
     }
 
@@ -237,8 +253,18 @@ public class UsuarioController {
     @PostMapping("/{id}/verificar-senha")
     public ResponseEntity<ResetSenhaResponse> verificarSenha(
             @PathVariable Long id,
-            @RequestBody ResetSenhaRequest request
+            @RequestBody ResetSenhaRequest request,
+            Authentication authentication
     ) {
+        if (!ehDono(id, authentication)) {
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(new ResetSenhaResponse(
+                            "Você não tem permissão para verificar esta senha",
+                            HttpStatus.FORBIDDEN
+                    ));
+        }
+
         if (!service.verificarSenhaUsuario(id, request.getSenhaAtual())) {
             return ResponseEntity
                     .status(HttpStatus.UNAUTHORIZED)
@@ -274,11 +300,7 @@ public class UsuarioController {
             @RequestBody ResetSenhaNovaRequest request,
             Authentication authentication
     ) {
-        String emailUsuarioLogado = authentication.getName();
-        UsuarioResponse usuarioLogado =
-                service.buscarPorEmail(emailUsuarioLogado);
-
-        if (!usuarioLogado.getId().equals(id)) {
+        if (!ehDono(id, authentication)) {
             return ResponseEntity
                     .status(HttpStatus.FORBIDDEN)
                     .body(new ResetSenhaResponse(
@@ -345,7 +367,14 @@ public class UsuarioController {
 
     @GetMapping("/{id}/turmas-compradas-por-usuario")
     public ResponseEntity<List<UsuarioTurmarCompradasProjection>>
-    turmasCompradasPorUsuario(@PathVariable Long id) {
+    turmasCompradasPorUsuario(
+            @PathVariable Long id,
+            Authentication authentication
+    ) {
+        if (!ehDono(id, authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         return ResponseEntity.ok(
                 service.turmasCompradasPorUsuario(id)
         );
@@ -396,7 +425,9 @@ public class UsuarioController {
             @PathVariable Long id,
             @RequestBody @Valid UsuarioAtualizarRequest request
     ) {
-        return ResponseEntity.ok(service.atualizarCliente(id, request));
+        return ResponseEntity.ok(
+                service.atualizarCliente(id, request)
+        );
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
@@ -404,5 +435,23 @@ public class UsuarioController {
     public ResponseEntity<Void> deletarCliente(@PathVariable Long id) {
         service.deletarCliente(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean ehAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        "ROLE_ADMIN".equals(authority.getAuthority())
+                );
+    }
+
+    private boolean ehDono(Long id, Authentication authentication) {
+        UsuarioResponse usuarioLogado =
+                service.buscarPorEmail(authentication.getName());
+
+        return usuarioLogado.getId().equals(id);
+    }
+
+    private boolean ehAdminOuDono(Long id, Authentication authentication) {
+        return ehAdmin(authentication) || ehDono(id, authentication);
     }
 }
