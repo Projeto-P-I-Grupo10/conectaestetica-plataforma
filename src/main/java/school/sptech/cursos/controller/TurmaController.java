@@ -2,6 +2,7 @@ package school.sptech.cursos.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.turma.TurmaRequest;
 import school.sptech.cursos.dto.turma.TurmaResponse;
@@ -54,11 +55,13 @@ public class TurmaController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<TurmaResponse> criar(@RequestBody @Valid TurmaRequest request) {
         return ResponseEntity.status(201).body(service.adicionarTurma(request));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<TurmaResponse> atualizar(
             @PathVariable Long id,
             @RequestBody @Valid TurmaRequest request
@@ -67,6 +70,7 @@ public class TurmaController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         service.removerTurma(id);
         return ResponseEntity.noContent().build();

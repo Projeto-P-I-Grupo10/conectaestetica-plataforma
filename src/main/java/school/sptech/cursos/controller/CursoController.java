@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.curso.CursoRequest;
 import school.sptech.cursos.dto.curso.CursoResponse;
 import school.sptech.cursos.service.CursoService;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 @RestController
 @RequestMapping("/cursos")
@@ -37,12 +38,14 @@ public class CursoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<CursoResponse> criarCurso(@RequestBody @Valid CursoRequest request) {
         CursoResponse curso = this.service.adicionarCurso(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(curso);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<CursoResponse> atualizarAreaCurso(@RequestBody @Valid CursoRequest request,@PathVariable Long id)
     {
         CursoResponse area = this.service.atualizarCurso(request,id);
@@ -50,6 +53,7 @@ public class CursoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<Void> apagarCurso(@PathVariable Long id)
     {
         this.service.removerCurso(id);

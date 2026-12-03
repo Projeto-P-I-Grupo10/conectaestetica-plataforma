@@ -3,6 +3,7 @@ package school.sptech.cursos.controller;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.area.AreaCursoRequest;
 import school.sptech.cursos.dto.area.AreaCursoResponse;
@@ -32,6 +33,7 @@ public class AreaCursoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<AreaCursoResponse> criarAreaCurso(@RequestBody @Valid AreaCursoRequest request)
     {
         AreaCursoResponse area = this.service.adicionarAreaCurso(request);
@@ -39,6 +41,7 @@ public class AreaCursoController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<AreaCursoResponse> atualizarAreaCurso(@RequestBody @Valid AreaCursoRequest request,@PathVariable Long id)
     {
         AreaCursoResponse area = this.service.atualizarAreaCurso(request,id);
@@ -46,6 +49,7 @@ public class AreaCursoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<Void> apagarAreaCurso(@PathVariable Long id)
     {
         this.service.removerAreaCurso(id);
