@@ -28,6 +28,7 @@ import org.springframework.data.domain.Pageable;
 import school.sptech.cursos.projection.usuario.UsuarioCompradorCursoProjection;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 import school.sptech.cursos.repository.IUsuarioRepository;
+import school.sptech.cursos.enums.UsuarioEnum;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,7 @@ public class UsuarioService {
         usuario.setEmail(request.getEmail());
         usuario.setSenha(senhaCriptografada);
         usuario.setTelefone(request.getTelefone());
-        usuario.setTipoUsuario(request.getTipoUsuario());
+        usuario.setTipoUsuario(UsuarioEnum.CLIENTE);
 
         List<HistoricoEnderecoUsuario> lista = new ArrayList<>();
 
