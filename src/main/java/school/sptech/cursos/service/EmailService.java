@@ -1,24 +1,34 @@
 
 package school.sptech.cursos.service;
 
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
+import school.sptech.cursos.dto.pagamento.ConfirmacaoPagamentoEmail;
 
+import java.io.UnsupportedEncodingException;
+import java.text.NumberFormat;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 @Service
 public class EmailService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(EmailService.class);
+
+    private static final ZoneId FUSO_BRASIL = ZoneId.of("America/Sao_Paulo");
+    private static final Locale PT_BR = Locale.of("pt", "BR");
+    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
 
     private final JavaMailSender mailSender;
 
@@ -138,20 +148,109 @@ public class EmailService {
         enviarEmail(destinatario, "Sua senha foi alterada - Conecta Estética", texto, html, "senha-alterada");
     }
 
+    /**
+     * Confirmação de pagamento PIX aprovado.
+     *
+     * <p>Síncrono e relança a falha de envio: é chamado pelo consumidor do RabbitMQ
+     * (que já roda fora da thread da requisição), e a exceção faz a mensagem ser
+     * reprocessada e, se continuar falhando, ir para a DLQ.</p>
+     */
+    public void enviarConfirmacaoPagamento(ConfirmacaoPagamentoEmail dados) {
+        String nome = textoOuVazio(dados.nomeAluno());
+        String curso = textoOuVazio(dados.nomeCurso());
+        String turma = textoOuVazio(dados.nomeTurma());
+        String valor = NumberFormat.getCurrencyInstance(PT_BR).format(dados.valor());
+        String aprovadoEm = dados.dataAprovacao() == null ? null
+                : dados.dataAprovacao().atZoneSameInstant(FUSO_BRASIL).format(DATA_HORA);
+        String inicio = dados.dataInicio() == null ? null : dados.dataInicio().format(DATA_HORA);
+        String encerramento = dados.dataEncerramento() == null ? null : dados.dataEncerramento().format(DATA_HORA);
+        String endereco = dados.endereco();
+        String linkPerfil = frontendUrl + "/perfil";
+
+        StringBuilder texto = new StringBuilder()
+                .append("Olá, ").append(nome).append("!\n\n")
+                .append("Confirmamos o pagamento via PIX da sua inscrição.\n\n")
+                .append("Curso: ").append(curso).append('\n')
+                .append("Turma: ").append(turma).append('\n')
+                .append("Valor pago: ").append(valor).append('\n');
+        StringBuilder linhasHtml = new StringBuilder()
+                .append(linhaHtml("Curso", curso))
+                .append(linhaHtml("Turma", turma))
+                .append(linhaHtml("Valor pago", valor));
+
+        if (aprovadoEm != null) {
+            texto.append("Aprovado em: ").append(aprovadoEm).append('\n');
+            linhasHtml.append(linhaHtml("Aprovado em", aprovadoEm));
+        }
+        if (inicio != null) {
+            texto.append("Início: ").append(inicio).append('\n');
+            linhasHtml.append(linhaHtml("Início", inicio));
+        }
+        if (encerramento != null) {
+            texto.append("Encerramento: ").append(encerramento).append('\n');
+            linhasHtml.append(linhaHtml("Encerramento", encerramento));
+        }
+        if (endereco != null && !endereco.isBlank()) {
+            texto.append("Local: ").append(endereco).append('\n');
+            linhasHtml.append(linhaHtml("Local", endereco));
+        }
+        texto.append("\nVeja seus cursos em: ").append(linkPerfil);
+
+        String html = """
+                <div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#333">
+                  <h2>Pagamento confirmado</h2>
+                  <p>Olá, <strong>%s</strong>!</p>
+                  <p>Confirmamos o pagamento via PIX da sua inscrição.</p>
+                  <table style="width:100%%;border-collapse:collapse;margin:16px 0">
+                %s  </table>
+                  <p style="text-align:center;margin:32px 0">
+                    <a href="%s" style="background:#c9a46c;color:#fff;padding:12px 24px;
+                       border-radius:6px;text-decoration:none;font-weight:bold">Ver meus cursos</a>
+                  </p>
+                </div>
+                """.formatted(HtmlUtils.htmlEscape(nome), linhasHtml, linkPerfil);
+
+        try {
+            enviar(dados.destinatario(), "Pagamento confirmado - Conecta Estética", texto.toString(), html,
+                    "confirmação de pagamento");
+        } catch (MessagingException | UnsupportedEncodingException e) {
+            throw new MailPreparationException("Falha ao montar o e-mail de confirmação de pagamento", e);
+        }
+    }
+
+    private static String linhaHtml(String rotulo, String valor) {
+        return """
+                    <tr>
+                      <td style="padding:6px 8px;border-bottom:1px solid #eee;color:#777;white-space:nowrap">%s</td>
+                      <td style="padding:6px 8px;border-bottom:1px solid #eee"><strong>%s</strong></td>
+                    </tr>
+                """.formatted(rotulo, HtmlUtils.htmlEscape(valor));
+    }
+
+    private static String textoOuVazio(String valor) {
+        return valor == null ? "" : valor;
+    }
+
     private void enviarEmail(String destinatario, String assunto, String texto, String html, String tipo) {
         try {
-            MimeMessage mensagem = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mensagem, true, "UTF-8");
-
-            helper.setFrom(remetente, nomeRemetente);
-            helper.setTo(destinatario);
-            helper.setSubject(assunto);
-            helper.setText(texto, html);
-
-            mailSender.send(mensagem);
-            LOGGER.info("[EMAIL] E-mail de {} enviado", tipo);
+            enviar(destinatario, assunto, texto, html, tipo);
         } catch (Exception e) {
             LOGGER.error("[EMAIL] Falha ao enviar e-mail de {}: {}", tipo, e.getMessage(), e);
         }
+    }
+
+    /** Monta e envia; relança qualquer falha. */
+    private void enviar(String destinatario, String assunto, String texto, String html, String tipo)
+            throws MessagingException, UnsupportedEncodingException {
+        MimeMessage mensagem = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mensagem, true, "UTF-8");
+
+        helper.setFrom(remetente, nomeRemetente);
+        helper.setTo(destinatario);
+        helper.setSubject(assunto);
+        helper.setText(texto, html);
+
+        mailSender.send(mensagem);
+        LOGGER.info("[EMAIL] E-mail de {} enviado", tipo);
     }
 }
