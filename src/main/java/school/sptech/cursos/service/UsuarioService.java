@@ -28,6 +28,7 @@ import org.springframework.data.domain.Pageable;
 import school.sptech.cursos.projection.usuario.UsuarioCompradorCursoProjection;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
 import school.sptech.cursos.repository.IUsuarioRepository;
+import school.sptech.cursos.enums.UsuarioEnum;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,6 +70,14 @@ public class UsuarioService {
     }
 
     public UsuarioResponse salvar(UsuarioRequest request) {
+        return salvar(request, UsuarioEnum.CLIENTE);
+    }
+
+    public UsuarioResponse salvarFuncionario(UsuarioRequest request) {
+        return salvar(request, UsuarioEnum.FUNCIONARIO);
+    }
+
+    private UsuarioResponse salvar(UsuarioRequest request, UsuarioEnum tipoUsuario) {
         Usuario usuario = new Usuario();
 
         if (repository.existsByEmail(request.getEmail())) {
@@ -90,7 +99,7 @@ public class UsuarioService {
         usuario.setEmail(request.getEmail());
         usuario.setSenha(senhaCriptografada);
         usuario.setTelefone(request.getTelefone());
-        usuario.setTipoUsuario(request.getTipoUsuario());
+        usuario.setTipoUsuario(tipoUsuario);
 
         List<HistoricoEnderecoUsuario> lista = new ArrayList<>();
 
@@ -223,10 +232,70 @@ public class UsuarioService {
     }
 
     public void deletarPorID(Long id) {
-        if (!repository.existsById(id)) {
-            throw new EntityNotFoundException("Usuário não encontrado");
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Usuário não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() == UsuarioEnum.ADMIN) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A conta master não pode ser excluída"
+            );
         }
 
+        repository.deleteById(id);
+    }
+
+    private Usuario buscarCliente(Long id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Cliente não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() != UsuarioEnum.CLIENTE) {
+            throw new EntityNotFoundException("Cliente não encontrado");
+        }
+
+        return usuario;
+    }
+
+    public UsuarioResponse atualizarCliente(
+            Long id,
+            UsuarioAtualizarRequest request
+    ) {
+        buscarCliente(id);
+        return atualizar(id, request);
+    }
+
+    public void deletarCliente(Long id) {
+        buscarCliente(id);
+        repository.deleteById(id);
+    }
+
+    private Usuario buscarFuncionario(Long id) {
+        Usuario usuario = repository.findById(id)
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Funcionário não encontrado")
+                );
+
+        if (usuario.getTipoUsuario() != UsuarioEnum.FUNCIONARIO) {
+            throw new EntityNotFoundException("Funcionário não encontrado");
+        }
+
+        return usuario;
+    }
+
+    public UsuarioResponse atualizarFuncionario(
+            Long id,
+            UsuarioAtualizarRequest request
+    ) {
+        buscarFuncionario(id);
+        return atualizar(id, request);
+    }
+
+    public void deletarFuncionario(Long id) {
+        buscarFuncionario(id);
         repository.deleteById(id);
     }
 
@@ -295,4 +364,15 @@ public class UsuarioService {
         return response;
     }
 
+    public Page<UsuarioResponse> listarFuncionarios(Pageable pageable) {
+        return repository
+                .findByTipoUsuario(UsuarioEnum.FUNCIONARIO, pageable)
+                .map(this::toResponse);
+    }
+
+    public Page<UsuarioResponse> listarClientes(Pageable pageable) {
+        return repository
+                .findByTipoUsuario(UsuarioEnum.CLIENTE, pageable)
+                .map(this::toResponse);
+    }
 }

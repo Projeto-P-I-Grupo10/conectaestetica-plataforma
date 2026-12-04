@@ -1,23 +1,26 @@
 package school.sptech.cursos.dto.usuario;
 
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import school.sptech.cursos.entity.Usuario;
+import school.sptech.cursos.enums.UsuarioEnum;
 
 import java.util.Collection;
+import java.util.List;
 
 public class UsuarioDetalhes implements UserDetails {
 
     private final String nome;
-
     private final String email;
-
     private final String senha;
+    private final UsuarioEnum tipoUsuario;
 
     public UsuarioDetalhes(Usuario usuario) {
         this.nome = usuario.getNome();
         this.email = usuario.getEmail();
         this.senha = usuario.getSenha();
+        this.tipoUsuario = usuario.getTipoUsuario();
     }
 
     public String getNome() {
@@ -26,7 +29,9 @@ public class UsuarioDetalhes implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return null;
+        return List.of(
+                new SimpleGrantedAuthority("ROLE_" + tipoUsuario.name())
+        );
     }
 
     @Override

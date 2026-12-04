@@ -3,6 +3,7 @@ package school.sptech.cursos.controller;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import school.sptech.cursos.dto.enderecoCurso.EnderecoCursoRequest;
 import school.sptech.cursos.dto.enderecoCurso.EnderecoCursoResponse;
@@ -27,11 +28,13 @@ public class EnderecoCursoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<EnderecoCursoResponse> criar(@RequestBody @Valid EnderecoCursoRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.salvar(request));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<EnderecoCursoResponse> atualizar(
             @PathVariable Long id,
             @RequestBody @Valid EnderecoCursoRequest request
@@ -40,6 +43,7 @@ public class EnderecoCursoController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FUNCIONARIO')")
     public ResponseEntity<Void> deletar(@PathVariable Long id) {
         service.deletarPorId(id);
         return ResponseEntity.noContent().build();

@@ -3,7 +3,6 @@ package school.sptech.cursos.dto.usuario;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import school.sptech.cursos.dto.historicoEnderecoUsuario.HistoricoEnderecoUsuarioRequest;
-import school.sptech.cursos.enums.UsuarioEnum;
 
 import java.util.List;
 
@@ -30,12 +29,8 @@ public class UsuarioRequest {
     @Pattern(regexp = "\\d{10,11}", message = "Telefone deve conter 10 ou 11 dígitos")
     private String telefone;
 
-    @NotNull(message = "Tipo de usuário é obrigatório")
-    private UsuarioEnum tipoUsuario;
-
     @Valid
     private List<HistoricoEnderecoUsuarioRequest> endereco;
-
 
     public String getNome() {
         return nome;
@@ -67,14 +62,6 @@ public class UsuarioRequest {
 
     public void setTelefone(String telefone) {
         this.telefone = telefone;
-    }
-
-    public UsuarioEnum getTipoUsuario() {
-        return tipoUsuario;
-    }
-
-    public void setTipoUsuario(UsuarioEnum tipoUsuario) {
-        this.tipoUsuario = tipoUsuario;
     }
 
     public List<HistoricoEnderecoUsuarioRequest> getEndereco() {

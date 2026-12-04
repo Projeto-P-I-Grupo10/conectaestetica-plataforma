@@ -8,6 +8,9 @@ import school.sptech.cursos.entity.Usuario;
 import school.sptech.cursos.projection.TurmaDetalhesProjection;
 import school.sptech.cursos.projection.usuario.UsuarioCompradorCursoProjection;
 import school.sptech.cursos.projection.usuario.UsuarioTurmarCompradasProjection;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import school.sptech.cursos.enums.UsuarioEnum;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,5 +62,7 @@ public interface IUsuarioRepository extends JpaRepository<Usuario, Long> {
             ORDER BY p.data_pagamento DESC
             """, nativeQuery = true)
     List<UsuarioCompradorCursoProjection> buscarUsuariosQueCompraramCurso();
+
+    Page<Usuario> findByTipoUsuario(UsuarioEnum tipoUsuario, Pageable pageable);
 }
 
