@@ -14,6 +14,7 @@ import school.sptech.cursos.repository.IConfirmacaoPagamentoEnviadaRepository;
 import school.sptech.cursos.repository.ITurmaRepository;
 import school.sptech.cursos.repository.IUsuarioRepository;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 /**
@@ -29,14 +30,18 @@ public class ConfirmacaoPagamentoService {
     private final ITurmaRepository turmaRepository;
     private final EmailService emailService;
 
+    private final Clock relogio;
+
     public ConfirmacaoPagamentoService(IConfirmacaoPagamentoEnviadaRepository enviadas,
                                        IUsuarioRepository usuarioRepository,
                                        ITurmaRepository turmaRepository,
-                                       EmailService emailService) {
+                                       EmailService emailService,
+                                       Clock relogio) {
         this.enviadas = enviadas;
         this.usuarioRepository = usuarioRepository;
         this.turmaRepository = turmaRepository;
         this.emailService = emailService;
+        this.relogio = relogio;
     }
 
     /**
@@ -72,7 +77,7 @@ public class ConfirmacaoPagamentoService {
 
         // Gravado depois do envio: se a aplicação cair entre o envio e esta linha, a nova
         // entrega da mensagem reenvia o e-mail (repetido) em vez de deixar o aluno sem ele.
-        enviadas.save(new ConfirmacaoPagamentoEnviada(idPagamento, LocalDateTime.now()));
+        enviadas.save(new ConfirmacaoPagamentoEnviada(idPagamento, LocalDateTime.now(relogio)));
         LOGGER.info("[EMAIL] Confirmação do pagamento {} registrada", idPagamento);
     }
 

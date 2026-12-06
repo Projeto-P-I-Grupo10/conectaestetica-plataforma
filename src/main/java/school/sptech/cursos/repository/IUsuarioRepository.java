@@ -23,7 +23,9 @@ public interface IUsuarioRepository extends JpaRepository<Usuario, Long> {
     Optional<Usuario> findByEmail(String email);
 
     @Query(value = """
-        SELECT
+        SELECT DISTINCT
+         t.id AS turmaId,
+         c.id AS cursoId,
          c.nome AS nomeCurso,
          c.imagem AS imagemCurso,
          c.descricao AS descricaoCurso

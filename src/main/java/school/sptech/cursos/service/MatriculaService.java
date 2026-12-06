@@ -21,6 +21,7 @@ import school.sptech.cursos.repository.IMatriculaRepository;
 import school.sptech.cursos.repository.ITurmaRepository;
 import school.sptech.cursos.repository.IUsuarioRepository;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -33,16 +34,20 @@ public class MatriculaService {
     private final MatriculaMapper matriculaMapper;
     private final DocumentoMapper documentoMapper;
 
+    private final Clock relogio;
+
     public MatriculaService(IMatriculaRepository matriculaRepository,
                             IUsuarioRepository usuarioRepository,
                             ITurmaRepository turmaRepository,
                             MatriculaMapper matriculaMapper,
-                            DocumentoMapper documentoMapper) {
+                            DocumentoMapper documentoMapper,
+                            Clock relogio) {
         this.matriculaRepository = matriculaRepository;
         this.usuarioRepository = usuarioRepository;
         this.turmaRepository = turmaRepository;
         this.matriculaMapper = matriculaMapper;
         this.documentoMapper = documentoMapper;
+        this.relogio = relogio;
     }
 
     public Page<MatriculaResponse> listar(Pageable pageable) {
@@ -75,7 +80,7 @@ public class MatriculaService {
 
         matricula.setUsuario(usuario);
         matricula.setTurma(turma);
-        matricula.setDataSolicitacao(LocalDateTime.now());
+        matricula.setDataSolicitacao(LocalDateTime.now(relogio));
 
         if (request.getDocumentos() != null) {
 
@@ -157,7 +162,7 @@ public class MatriculaService {
         matricula.setStatus(request.getStatus());
 
         if (request.getStatus() == MatriculaEnum.ACEITA) {
-            matricula.setDataAprovacao(LocalDateTime.now());
+            matricula.setDataAprovacao(LocalDateTime.now(relogio));
         }
 
         matricula = matriculaRepository.save(matricula);

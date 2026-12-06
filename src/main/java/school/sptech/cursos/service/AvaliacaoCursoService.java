@@ -11,6 +11,8 @@ import school.sptech.cursos.repository.IAvaliacaoCurso;
 import school.sptech.cursos.repository.ICursoRepository;
 import school.sptech.cursos.repository.IUsuarioRepository;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,14 +23,18 @@ public class AvaliacaoCursoService {
     private final IUsuarioRepository usuarioRepository;
     private final IAvaliacaoCurso avaliacaoCursoRepository;
 
+    private final Clock relogio;
+
     public AvaliacaoCursoService(
             ICursoRepository cursoRepository,
             IUsuarioRepository usuarioRepository,
-            IAvaliacaoCurso avaliacaoCursoRepository
+            IAvaliacaoCurso avaliacaoCursoRepository,
+            Clock relogio
     ) {
         this.cursoRepository = cursoRepository;
         this.usuarioRepository = usuarioRepository;
         this.avaliacaoCursoRepository = avaliacaoCursoRepository;
+        this.relogio = relogio;
     }
 
 
@@ -77,6 +83,9 @@ public class AvaliacaoCursoService {
         avaliacao.setUsuario(usuario);
         avaliacao.setAvaliacao(request.getAvaliacao());
         avaliacao.setComentario(request.getComentario());
+        LocalDateTime agora = LocalDateTime.now(relogio);
+        avaliacao.setCriadoEm(agora);
+        avaliacao.setModificadoEm(agora);
         avaliacao = avaliacaoCursoRepository.save(avaliacao);
         return new AvaliacaoCursoResponse(avaliacao);
     }
@@ -110,6 +119,7 @@ public class AvaliacaoCursoService {
         avaliacao.setUsuario(usuario);
         avaliacao.setAvaliacao(request.getAvaliacao());
         avaliacao.setComentario(request.getComentario());
+        avaliacao.setModificadoEm(LocalDateTime.now(relogio));
         avaliacao = avaliacaoCursoRepository.save(avaliacao);
         return new AvaliacaoCursoResponse(avaliacao);
     }

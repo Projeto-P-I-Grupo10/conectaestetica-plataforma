@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -29,6 +30,8 @@ public class RecuperacaoSenhaService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
 
+    private final Clock relogio;
+
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
@@ -38,11 +41,13 @@ public class RecuperacaoSenhaService {
     public RecuperacaoSenhaService(IUsuarioRepository usuarioRepository,
                                    ITokenRecuperacaoSenhaRepository tokenRepository,
                                    PasswordEncoder passwordEncoder,
-                                   EmailService emailService) {
+                                   EmailService emailService,
+                                   Clock relogio) {
         this.usuarioRepository = usuarioRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.relogio = relogio;
     }
 
     /**
@@ -59,7 +64,7 @@ public class RecuperacaoSenhaService {
             tokenRepository.save(new TokenRecuperacaoSenha(
                     hash(token),
                     usuario,
-                    LocalDateTime.now().plusMinutes(expiracaoMinutos)
+                    LocalDateTime.now(relogio).plusMinutes(expiracaoMinutos)
             ));
 
             String link = frontendUrl + "/redefinir-senha?token=" + token;
@@ -70,7 +75,7 @@ public class RecuperacaoSenhaService {
     @Transactional
     public void redefinirSenha(String token, String novaSenha) {
         TokenRecuperacaoSenha registro = tokenRepository.findByTokenHash(hash(token))
-                .filter(TokenRecuperacaoSenha::estaValido)
+                .filter(t -> t.estaValido(LocalDateTime.now(relogio)))
                 .orElseThrow(() -> new IllegalArgumentException("Link inválido ou expirado"));
 
         var usuario = registro.getUsuario();

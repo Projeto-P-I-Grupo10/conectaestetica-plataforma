@@ -15,7 +15,6 @@ public class PagamentoRequest {
     @NotNull(message = "idUsuario é obrigatório")
     private Long idUsuario;
 
-    @NotBlank(message = "email é obrigatório")
     @Email(message = "email inválido")
     private String email;
 

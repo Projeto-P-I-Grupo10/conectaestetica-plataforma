@@ -7,6 +7,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import school.sptech.cursos.dto.curso.CursoRequest;
 import school.sptech.cursos.dto.curso.CursoResponse;
 import school.sptech.cursos.entity.AreaCurso;
@@ -58,17 +62,19 @@ class CursoServiceTest {
         curso.setArea(area);
         curso.setProfessor(professor);
 
-        when(repository.findAll())
-                .thenReturn(List.of(curso));
+        Pageable pagina = PageRequest.of(0, 10);
+
+        when(repository.findAll(pagina))
+                .thenReturn(new PageImpl<>(List.of(curso), pagina, 1));
 
         // Act
-        List<CursoResponse> response = service.listarCursos();
+        Page<CursoResponse> response = service.listarCursos(pagina);
 
         // Assert
-        assertEquals(1, response.size());
-        assertEquals(1L, response.get(0).getId());
+        assertEquals(1, response.getTotalElements());
+        assertEquals(1L, response.getContent().get(0).getId());
 
-        verify(repository).findAll();
+        verify(repository).findAll(pagina);
     }
 
     @Test

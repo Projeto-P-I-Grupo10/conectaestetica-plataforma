@@ -10,6 +10,7 @@ import school.sptech.cursos.projection.dashboard.DashTotalFaturamentoNaSemanaPro
 import school.sptech.cursos.repository.IDashFinanceira;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,8 +19,11 @@ public class DashboardService {
 
     private final IDashFinanceira dashFinanceira;
 
-    public DashboardService(IDashFinanceira dashFinanceira) {
+    private final Clock relogio;
+
+    public DashboardService(IDashFinanceira dashFinanceira, Clock relogio) {
         this.dashFinanceira = dashFinanceira;
+        this.relogio = relogio;
     }
 
     public List<DashTop5Projection> top5() {
@@ -31,23 +35,29 @@ public class DashboardService {
     }
 
     public DashLucroSemanaResponse totalFaturamentoNaSemana() {
-        List<DashTotalFaturamentoNaSemanaProjection> semana = dashFinanceira.qtdDeFaturamentoNaSemana();
+        List<DashTotalFaturamentoNaSemanaProjection> semana =
+                dashFinanceira.qtdDeFaturamentoNaSemana(LocalDate.now(relogio));
 
         BigDecimal lucroSemanaPassada = BigDecimal.ZERO;
         BigDecimal lucroSemanaAtual = BigDecimal.ZERO;
 
-        for(int i = 0; i < semana.size(); i++){
-            if(semana.get(i).getPeriodo().equals("SemanaPassada")){
-                lucroSemanaPassada = lucroSemanaPassada.add(semana.get(i).getFaturamentoTotal()
-                        .multiply(BigDecimal.valueOf(semana.get(i).getPorcentagemLucro()))
-                        .divide(BigDecimal.valueOf(100)));
-            }else{
-                lucroSemanaAtual = lucroSemanaAtual.add(semana.get(i).getFaturamentoTotal()
-                        .multiply(BigDecimal.valueOf(semana.get(i).getPorcentagemLucro()))
-                        .divide(BigDecimal.valueOf(100)));
+        for (DashTotalFaturamentoNaSemanaProjection venda : semana) {
+            if ("SemanaPassada".equals(venda.getPeriodo())) {
+                lucroSemanaPassada = lucroSemanaPassada.add(lucro(venda));
+            } else {
+                lucroSemanaAtual = lucroSemanaAtual.add(lucro(venda));
             }
         }
         return new DashLucroSemanaResponse(lucroSemanaPassada, lucroSemanaAtual);
+    }
+
+    private static BigDecimal lucro(DashTotalFaturamentoNaSemanaProjection venda) {
+        if (venda.getFaturamentoTotal() == null || venda.getPorcentagemLucro() == null) {
+            return BigDecimal.ZERO;
+        }
+        return venda.getFaturamentoTotal()
+                .multiply(BigDecimal.valueOf(venda.getPorcentagemLucro()))
+                .divide(BigDecimal.valueOf(100));
     }
 
     public DashFaturamentoTotalResponse faturamentoTotal() {

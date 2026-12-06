@@ -41,8 +41,8 @@ public class TokenRecuperacaoSenha {
         this.expiraEm = expiraEm;
     }
 
-    public boolean estaValido() {
-        return !usado && expiraEm.isAfter(LocalDateTime.now());
+    public boolean estaValido(LocalDateTime agora) {
+        return !usado && expiraEm.isAfter(agora);
     }
 
     public Long getId() { return id; }

@@ -1,8 +1,6 @@
 package school.sptech.cursos.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
@@ -25,10 +23,8 @@ public class AvaliacaoCurso {
     @Column(length = 500)
     private String comentario;
 
-    @CreationTimestamp
     private LocalDateTime criadoEm;
 
-    @UpdateTimestamp
     private LocalDateTime modificadoEm;
 
     public Long getId() {

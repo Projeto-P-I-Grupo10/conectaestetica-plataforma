@@ -60,7 +60,7 @@ public interface IDashFinanceira extends JpaRepository<Pagamento, Long> {
                     FROM pagamento p
                     JOIN turma t ON p.id_turma = t.id
                     WHERE p.status = 'approved'
-                      AND YEARWEEK(p.data_pagamento, 1) = YEARWEEK(CURDATE(), 1) - 1
+                      AND YEARWEEK(p.data_pagamento, 1) = YEARWEEK(DATE_SUB(:hoje, INTERVAL 1 WEEK), 1)
                        UNION ALL
                     SELECT
                         'semanaAtual' AS periodo,
@@ -69,9 +69,9 @@ public interface IDashFinanceira extends JpaRepository<Pagamento, Long> {
                     FROM pagamento p
                     JOIN turma t ON p.id_turma = t.id
                     WHERE p.status = 'approved'
-                    AND YEARWEEK(data_pagamento, 1) = YEARWEEK(CURDATE(), 1);
+                    AND YEARWEEK(data_pagamento, 1) = YEARWEEK(:hoje, 1);
     """, nativeQuery = true)
-    List<DashTotalFaturamentoNaSemanaProjection> qtdDeFaturamentoNaSemana();
+    List<DashTotalFaturamentoNaSemanaProjection> qtdDeFaturamentoNaSemana(@Param("hoje") LocalDate hoje);
 
     @Query("SELECT SUM(p.valor) FROM Pagamento p WHERE p.status = 'approved'")
     BigDecimal  faturamentoTotal();

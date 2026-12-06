@@ -1,11 +1,15 @@
 package school.sptech.cursos.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.server.ResponseStatusException;
 import school.sptech.cursos.dto.matricula.AtualizarStatusMatriculaRequest;
 import school.sptech.cursos.dto.matricula.MatriculaRequest;
@@ -20,6 +24,10 @@ import school.sptech.cursos.repository.IMatriculaRepository;
 import school.sptech.cursos.repository.ITurmaRepository;
 import school.sptech.cursos.repository.IUsuarioRepository;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -48,8 +56,15 @@ class MatriculaServiceTest {
     @Mock
     private DocumentoMapper documentoMapper;
 
-    @InjectMocks
+    private final Clock relogio = Clock.fixed(Instant.parse("2026-12-06T18:00:00Z"), ZoneId.of("America/Sao_Paulo"));
+
     private MatriculaService service;
+
+    @BeforeEach
+    void criarService() {
+        service = new MatriculaService(matriculaRepository, usuarioRepository, turmaRepository,
+                matriculaMapper, documentoMapper, relogio);
+    }
 
     private Usuario criarUsuario() {
         Usuario usuario = new Usuario();
@@ -88,19 +103,21 @@ class MatriculaServiceTest {
 
         MatriculaResponse response = criarResponse();
 
-        when(matriculaRepository.findAll())
-                .thenReturn(List.of(matricula));
+        Pageable pagina = PageRequest.of(0, 10);
+
+        when(matriculaRepository.findAll(pagina))
+                .thenReturn(new PageImpl<>(List.of(matricula), pagina, 1));
 
         when(matriculaMapper.toResponse(matricula))
                 .thenReturn(response);
 
         // Act
-        List<MatriculaResponse> resultado = service.listar();
+        Page<MatriculaResponse> resultado = service.listar(pagina);
 
         // Assert
-        assertEquals(1, resultado.size());
+        assertEquals(1, resultado.getTotalElements());
 
-        verify(matriculaRepository).findAll();
+        verify(matriculaRepository).findAll(pagina);
         verify(matriculaMapper).toResponse(matricula);
     }
 
@@ -179,6 +196,7 @@ class MatriculaServiceTest {
 
         // Assert
         assertEquals(1L, resultado.getId());
+        assertEquals(LocalDateTime.of(2026, 12, 6, 15, 0), matricula.getDataSolicitacao());
 
         verify(matriculaRepository).save(any());
     }
@@ -294,7 +312,7 @@ class MatriculaServiceTest {
                 matricula.getStatus()
         );
 
-        assertNotNull(matricula.getDataAprovacao());
+        assertEquals(LocalDateTime.of(2026, 12, 6, 15, 0), matricula.getDataAprovacao());
     }
 
     @Test
