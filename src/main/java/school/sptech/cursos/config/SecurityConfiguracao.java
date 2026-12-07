@@ -143,34 +143,14 @@ public class SecurityConfiguracao {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuracao = new CorsConfiguration();
 
-        // Em produção: List.of("https://meuapp.com.br")
-        configuracao.setAllowedOrigins(List.of(
-                "http://localhost:5173"  // Vite dev server
-        ));
-
-        // Necessário para que o browser envie/receba cookies nas requisições cross-origin
+        configuracao.setAllowedOriginPatterns(List.of("*"));
         configuracao.setAllowCredentials(true);
-
-        configuracao.setAllowedMethods(Arrays.asList(
-                HttpMethod.GET.name(),
-                HttpMethod.POST.name(),
-                HttpMethod.PUT.name(),
-                HttpMethod.PATCH.name(),
-                HttpMethod.DELETE.name(),
-                HttpMethod.OPTIONS.name(),
-                HttpMethod.HEAD.name(),
-                HttpMethod.TRACE.name()
-        ));
-
-        // Permite todos os headers de requisição (Content-Type, Authorization etc.)
+        configuracao.setAllowedMethods(List.of("*"));
         configuracao.setAllowedHeaders(List.of("*"));
-
-        // Expõe o header Content-Disposition para download de arquivos
         configuracao.setExposedHeaders(List.of(HttpHeaders.CONTENT_DISPOSITION));
 
         UrlBasedCorsConfigurationSource origem = new UrlBasedCorsConfigurationSource();
         origem.registerCorsConfiguration("/**", configuracao);
-
         return origem;
     }
 }
